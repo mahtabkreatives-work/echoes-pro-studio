@@ -1,0 +1,53 @@
+name: Monterey Intel build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - monterey-intel
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_TARGET: x86_64-apple-darwin
+  MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+jobs:
+  build:
+    name: Build for Intel Macs (macOS Monterey 12+)
+    runs-on: macos-15-intel
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust and Intel target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build macOS app
+        run: tool/packaging/build-macos.sh
+
+      - name: Verify Intel binary and app bundle
+        run: |
+          file "dist/Echoes Pro Studio.app/Contents/MacOS/Echoes Pro Studio"
+          test -f "dist/Echoes Pro Studio.app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "dist/Echoes Pro Studio.app/Contents/Info.plist"
+
+      - name: Package app
+        run: |
+          mkdir -p dist-download
+          ditto -c -k --keepParent "dist/Echoes Pro Studio.app" "dist-download/Echoes-Pro-Studio-macos-intel-monterey.zip"
+
+      - name: Upload downloadable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echoes-Pro-Studio-macos-intel-monterey
+          path: dist-download/*.zip
+          if-no-files-found: error
+          retention-days: 14
