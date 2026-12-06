@@ -256,7 +256,7 @@ fn open_device(wanted: Option<&str>) -> Result<Device, String> {
     .ok_or_else(|| "No audio input found".to_string())?;
     let name = dev.name().unwrap_or_else(|_| "Input".into());
     let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
-    let (ch, rate) = (cfg.channels() as usize, cfg.sample_rate() as f64);
+    let (ch, rate) = (cfg.channels() as usize, cfg.sample_rate().0 as f64);
     lg_fx::io_util::set_input_channels(ch);
     crate::iosurr::set_input_channels(ch as u16);
     let queue = Arc::new(Mutex::new(VecDeque::new()));
