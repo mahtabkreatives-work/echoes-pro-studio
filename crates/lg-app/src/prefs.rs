@@ -303,7 +303,7 @@ pub fn devices(output: bool) -> Vec<String> {
     let host = crate::audio::host();
     let list = if output { host.output_devices().map(|d| d.collect::<Vec<_>>()) } else { host.input_devices().map(|d| d.collect::<Vec<_>>()) };
     for d in list.unwrap_or_default() {
-        if let Ok(n) = d.description().map(|x| x.name().to_string()) {
+        if let Ok(n) = d.name() {
             if !v.contains(&n) {
                 v.push(n);
             }
