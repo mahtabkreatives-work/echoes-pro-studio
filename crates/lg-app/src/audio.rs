@@ -59,7 +59,7 @@ pub fn asio_drivers() -> &'static [String] {
     ALL.get_or_init(|| {
         use rodio::cpal::traits::{DeviceTrait, HostTrait};
         let Ok(h) = rodio::cpal::host_from_id(rodio::cpal::HostId::Asio) else { return Vec::new() };
-        h.devices().map(|d| d.filter_map(|d| d.description().ok().map(|x| x.name().to_string())).collect()).unwrap_or_default()
+        h.devices().map(|d| d.filter_map(|d| d.name().ok()).collect()).unwrap_or_default()
     })
 }
 #[cfg(not(windows))]
@@ -1854,10 +1854,10 @@ impl rodio::Source for Stream {
         None
     }
     fn channels(&self) -> rodio::ChannelCount {
-        std::num::NonZero::new(self.chans.max(2)).unwrap()
+        self.chans.max(2) as rodio::ChannelCount
     }
     fn sample_rate(&self) -> rodio::SampleRate {
-        std::num::NonZero::new(crate::audio::rate()).unwrap()
+        crate::audio::rate()
     }
     fn total_duration(&self) -> Option<std::time::Duration> {
         None
@@ -1907,7 +1907,7 @@ impl ClickCfg {
 /// The audio output: opened once; the engine plays through it for the app's life.
 pub struct Output {
     pub engine: Arc<Mutex<Engine>>,
-    _sink: Option<rodio::MixerDeviceSink>,
+    _sink: Option<rodio::OutputStream>,
     pub error: Option<String>,
 }
 
@@ -1940,17 +1940,17 @@ impl Output {
         partrack::start_pool();
         use rodio::cpal::traits::HostTrait;
         let host = host();
-        let dev = device.and_then(|n| host.output_devices().ok()?.find(|d| rodio::cpal::traits::DeviceTrait::description(d).is_ok_and(|x| x.name() == n)));
+        let dev = device.and_then(|n| host.output_devices().ok()?.find(|d| rodio::cpal::traits::DeviceTrait::name(d).is_ok_and(|x| x == n)));
         // (ASIO has no system default: its first driver)
         let dev = dev.or_else(|| (driver_in_use() == "ASIO").then(|| host.default_output_device()).flatten());
         // (the I/O buffer Settings shows, 256 unless changed: the device's own default
         // can be 2048 frames or more under PipeWire, 40+ ms between a key and its sound)
         let n = buffer.unwrap_or(DEFAULT_IO_BUFFER);
-        let rate = std::num::NonZero::new(crate::audio::rate()).unwrap();
+        let rate = crate::audio::rate();
         let open = |fixed: bool| {
             let b = match dev.clone() {
-                Some(d) => rodio::DeviceSinkBuilder::from_device(d),
-                None => rodio::DeviceSinkBuilder::from_default_device(),
+                Some(d) => rodio::OutputStreamBuilder::from_device(d),
+                None => rodio::OutputStreamBuilder::from_default_device(),
             }?;
             // (the device runs at the project's sample rate when it can)
             let b = b.with_sample_rate(rate);
@@ -1958,11 +1958,11 @@ impl Output {
         };
         // (an ASIO driver may only take its own buffer sizes: then the one set in its panel;
         // anything else failing: the system's default output)
-        let opened = open(true).or_else(|_| open(false)).or_else(|_| rodio::DeviceSinkBuilder::open_default_sink());
+        let opened = open(true).or_else(|_| open(false)).or_else(|_| rodio::OutputStreamBuilder::open_default_stream());
         match opened {
             Ok(mut s) => {
                 s.log_on_drop(false);
-                let chans = s.config().channel_count().get();
+                let chans = s.config().channel_count();
                 crate::mixplus::set_device_channels(chans);
                 // (the callback's thread made real-time once it first pulls: rtprio.rs)
                 let rt = Arc::new(std::sync::atomic::AtomicI64::new(0));
@@ -1981,7 +1981,7 @@ impl Output {
     pub fn preview(&self, path: &Path) {
         let Some(sink) = &self._sink else { return };
         let Some(samples) = load_audio(path) else { return };
-        sink.mixer().add(rodio::buffer::SamplesBuffer::new(std::num::NonZero::new(2).unwrap(), std::num::NonZero::new(crate::audio::rate()).unwrap(), samples));
+        sink.mixer().add(rodio::buffer::SamplesBuffer::new(2, crate::audio::rate(), samples));
     }
 
     /// Plays a source over whatever is playing (the Browsers' previews, with their volume and
@@ -2008,8 +2008,8 @@ pub fn load_audio(path: &Path) -> Option<Vec<f32>> {
     }
     let f = std::fs::File::open(path).ok()?;
     let d = rodio::Decoder::try_from(f).ok()?;
-    let ch = d.channels().get() as usize;
-    let rate = d.sample_rate().get() as f64;
+    let ch = d.channels() as usize;
+    let rate = d.sample_rate() as f64;
     let raw: Vec<f32> = d.collect();
     let frames = raw.len() / ch.max(1);
     let out_frames = (frames as f64 * crate::audio::rate() as f64 / rate) as usize;
