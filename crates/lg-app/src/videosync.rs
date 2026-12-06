@@ -40,7 +40,7 @@ pub struct Sound {
     /// Movie time and clock at the start, to notice locates while playing.
     started: Option<(f64, Instant)>,
     /// A sink on the Output device chosen for the movie (name, sink).
-    dev: Option<(String, rodio::MixerDeviceSink)>,
+    dev: Option<(String, rodio::OutputStream)>,
     /// The inspector's Movie area is open.
     pub insp_open: bool,
     /// MIDI Activity: the MTC rate shown until then (after a click on MIDI In).
@@ -108,10 +108,10 @@ impl rodio::Source for Pipe {
         None
     }
     fn channels(&self) -> rodio::ChannelCount {
-        std::num::NonZero::new(2).unwrap()
+        2
     }
     fn sample_rate(&self) -> rodio::SampleRate {
-        std::num::NonZero::new(crate::audio::rate()).unwrap()
+        crate::audio::rate()
     }
     fn total_duration(&self) -> Option<std::time::Duration> {
         None
@@ -207,11 +207,11 @@ pub fn frame(app: &mut App) {
     s.started = Some((t, Instant::now()));
 }
 
-fn open_device(name: &str) -> Option<rodio::MixerDeviceSink> {
+fn open_device(name: &str) -> Option<rodio::OutputStream> {
     use rodio::cpal::traits::{DeviceTrait, HostTrait};
     let host = crate::audio::host();
-    let d = if name == "System Default" { host.default_output_device()? } else { host.output_devices().ok()?.find(|d| d.description().is_ok_and(|x| x.name() == name))? };
-    let mut s = rodio::DeviceSinkBuilder::from_device(d).ok()?.open_stream().ok()?;
+    let d = if name == "System Default" { host.default_output_device()? } else { host.output_devices().ok()?.find(|d| d.name().is_ok_and(|x| x == name))? };
+    let mut s = rodio::OutputStreamBuilder::from_device(d).ok()?.open_stream().ok()?;
     s.log_on_drop(false);
     Some(s)
 }
