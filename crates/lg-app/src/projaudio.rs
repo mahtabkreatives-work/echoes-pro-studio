@@ -243,7 +243,7 @@ pub fn file_info(p: &Path) -> Option<FileInfo> {
     use rodio::Source;
     let d = rodio::Decoder::try_from(std::fs::File::open(p).ok()?).ok()?;
     let seconds = d.total_duration().map(|t| t.as_secs_f64()).unwrap_or(0.0);
-    Some(FileInfo { rate: d.sample_rate().get(), bits: 0, channels: d.channels().get(), bytes, seconds, format: ext })
+    Some(FileInfo { rate: d.sample_rate(), bits: 0, channels: d.channels(), bytes, seconds, format: ext })
 }
 
 /// AIFF's 80-bit sample rate.
