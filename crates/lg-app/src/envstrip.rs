@@ -170,7 +170,7 @@ pub fn set_master_logic(app: &mut App, v: f32) {
 pub fn device_names() -> Vec<String> {
     let mut v = vec!["System Default".to_string()];
     if let Ok(d) = rodio::cpal::traits::HostTrait::output_devices(&crate::audio::host()) {
-        v.extend(d.filter_map(|d| rodio::cpal::traits::DeviceTrait::description(&d).ok().map(|x| x.name().to_string())));
+        v.extend(d.filter_map(|d| rodio::cpal::traits::DeviceTrait::name(&d).ok()));
     }
     v
 }
