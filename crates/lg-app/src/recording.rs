@@ -250,11 +250,11 @@ fn open_device(wanted: Option<&str>) -> Result<Device, String> {
     use rodio::cpal::SampleFormat;
     let host = crate::audio::host();
     let dev = match wanted {
-        Some(n) => host.input_devices().map_err(|e| e.to_string())?.find(|d| d.description().is_ok_and(|x| x.name() == n)),
+        Some(n) => host.input_devices().map_err(|e| e.to_string())?.find(|d| d.name().is_ok_and(|x| x == n)),
         None => host.default_input_device(),
     }
     .ok_or_else(|| "No audio input found".to_string())?;
-    let name = dev.description().map(|d| d.name().to_string()).unwrap_or_else(|_| "Input".into());
+    let name = dev.name().unwrap_or_else(|_| "Input".into());
     let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
     let (ch, rate) = (cfg.channels() as usize, cfg.sample_rate() as f64);
     lg_fx::io_util::set_input_channels(ch);
@@ -281,7 +281,7 @@ where
     let mut rs = Resampler::new(rate);
     let mut buf = Vec::new();
     dev.build_input_stream::<T, _, _>(
-        config,
+        &config,
         move |data: &[T], _| {
             buf.clear();
             for f in data.chunks(ch.max(1)) {
