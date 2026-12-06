@@ -366,7 +366,7 @@ pub fn dispatch(app: &mut App, ctx: &egui::Context, outs: Vec<Out>) {
             Out::Port { port, ev } if port == lg_core::envscore::SPEAKER => {
                 if ev.is_note_on() {
                     let tone = lg_core::envscore::click_tone(ev.d1, ev.d2, crate::audio::rate());
-                    app.output.add_source(rodio::buffer::SamplesBuffer::new(std::num::NonZero::new(2).unwrap(), std::num::NonZero::new(crate::audio::rate()).unwrap(), tone));
+                    app.output.add_source(rodio::buffer::SamplesBuffer::new(2, crate::audio::rate(), tone));
                 }
             }
             Out::Port { port, ev } => {
