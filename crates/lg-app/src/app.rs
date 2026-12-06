@@ -950,7 +950,7 @@ impl App {
         if !mix.is_plain() {
             if let Some(samples) = crate::audio::load_audio(path) {
                 let (samples, chans) = crate::envstrip::render(samples, &mix, crate::mixplus::device_channels());
-                self.output.add_source(rodio::buffer::SamplesBuffer::new(std::num::NonZero::new(chans).unwrap(), std::num::NonZero::new(crate::audio::rate()).unwrap(), samples));
+                self.output.add_source(rodio::buffer::SamplesBuffer::new(chans, crate::audio::rate(), samples));
             }
             return;
         }
