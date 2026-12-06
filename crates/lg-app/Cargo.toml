@@ -21,7 +21,7 @@ lg-core = { path = "../lg-core" }
 kn-ui = { path = "../../suite/kn-ui" }
 winit = { version = "0.30.13", default-features = false, features = ["wayland-csd-adwaita"] }
 # sound: rodio over cpal (ALSA / PulseAudio / PipeWire, WASAPI, CoreAudio), as Bramble Notes
-rodio = { version = "0.23", default-features = false, features = ["playback", "wav", "mp3", "flac", "mp4", "symphonia-alac"] }
+rodio = { version = "0.21.1", default-features = false, features = ["playback", "wav", "mp3", "flac", "mp4", "symphonia-alac"] }
 # SoundFont instruments played natively (pure Rust, MIT)
 rustysynth = "1"
 lg-dsp = { path = "../lg-dsp" }
@@ -56,4 +56,4 @@ libc = "0.2"
 # Windows: ASIO beside WASAPI (Steinberg's ASIO SDK, GPLv3 since October 2025), the default when
 # an ASIO driver is installed. rodio's cpal picks up the feature.
 [target.'cfg(windows)'.dependencies]
-cpal = { version = "0.18", features = ["asio"] }
+cpal = { version = "0.16", features = ["asio"] }
