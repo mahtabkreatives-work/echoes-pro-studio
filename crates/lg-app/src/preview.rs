@@ -135,10 +135,10 @@ impl rodio::Source for Source {
         None
     }
     fn channels(&self) -> rodio::ChannelCount {
-        std::num::NonZero::new(2).unwrap()
+        2
     }
     fn sample_rate(&self) -> rodio::SampleRate {
-        std::num::NonZero::new(crate::audio::rate()).unwrap()
+        crate::audio::rate()
     }
     fn total_duration(&self) -> Option<std::time::Duration> {
         None
@@ -329,10 +329,10 @@ impl rodio::Source for Pending {
         None
     }
     fn channels(&self) -> rodio::ChannelCount {
-        std::num::NonZero::new(2).unwrap()
+        2
     }
     fn sample_rate(&self) -> rodio::SampleRate {
-        std::num::NonZero::new(crate::audio::rate()).unwrap()
+        crate::audio::rate()
     }
     fn total_duration(&self) -> Option<std::time::Duration> {
         None
