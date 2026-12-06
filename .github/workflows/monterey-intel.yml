@@ -30,6 +30,9 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Resolve Monterey-compatible audio dependencies
+        run: cargo update -p rodio --precise 0.21.1
+
       - name: Build macOS app
         run: tool/packaging/build-macos.sh
 
