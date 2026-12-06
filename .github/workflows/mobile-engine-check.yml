@@ -1,0 +1,50 @@
+name: Mobile audio-engine portability
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mobile-native]
+    paths:
+      - 'crates/lg-dsp/**'
+      - 'crates/lg-fx/**'
+      - 'crates/lg-audio/**'
+      - 'crates/lg-synth/**'
+      - 'crates/lg-players/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/mobile-engine-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64:
+    name: Android ARM64 DSP portability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK
+        run: sdkmanager "ndk;27.2.12479018"
+      - name: Check shared audio engine for Android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo check --locked --target aarch64-linux-android \
+            -p lg-dsp -p lg-fx -p lg-synth -p lg-players -p lg-audio
+
+  ios-arm64:
+    name: iOS ARM64 DSP portability
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Check shared audio engine for iOS
+        run: |
+          cargo check --locked --target aarch64-apple-ios \
+            -p lg-dsp -p lg-fx -p lg-synth -p lg-players -p lg-audio
